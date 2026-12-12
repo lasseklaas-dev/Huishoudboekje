@@ -1,7 +1,7 @@
 # Huishoudboekje
 
 Offline app voor de financiën van twee personen: inkomen, hypotheek, leningen, sparen,
-vaste lasten, dagelijkse uitgaven, boodschappen en taken.
+vaste lasten, dagelijkse uitgaven, boodschappen, taken en scenario's.
 
 ## Op GitHub Pages zetten
 
@@ -32,6 +32,17 @@ Vul je gegevens in vanuit het icoon op het beginscherm: op een iPhone heeft dat 
   Ingebouwd: 37,56% voor 2026 en 38,16% voor 2027. Het tarief voor 2027 was bij het maken nog niet
   definitief. Je kunt tarief en forfait zelf aanpassen.
 - Latere jaren gebruiken het tarief van 2027.
+
+## Scenario's
+
+*Wat doe ik met mijn geld?* vergelijkt extra aflossen, sparen, beleggen, lijfrente en een eigen verdeling.
+Wat je door aflossen minder betaalt, gaat in de berekening weer dezelfde kant op.
+
+- Box 3: verwachte cijfers 2027 (heffingsvrij € 60.280 per persoon, forfait 1,28% spaargeld en 6,38% beleggingen, tarief 36%).
+  De Eerste Kamer moest hier bij het maken nog over stemmen. Pas ze aan onder *Aannames*.
+- Niet meegerekend: boeterente, jaarruimte, beleggingskosten (trek die van je rendement af), inflatie,
+  schulden in box 3, de tegenbewijsregeling en veranderingen in toeslagen.
+- De stappen bovenaan zijn vaste rekenregels, geen financieel advies.
 
 ## Aanpassen
 

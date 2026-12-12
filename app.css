@@ -114,6 +114,24 @@ summary { cursor: pointer; font: 600 1.05rem 'Bitter', Georgia, serif; }
 .vinklijst + .knop, .smal > .knop + .vinklijst { margin-top: .75rem; }
 .menu a { display: block; padding: 1rem 1.1rem; background: var(--vel); border: 1px solid var(--lijn); border-radius: 10px; margin-bottom: .5rem; text-decoration: none; color: inherit; font-weight: 600; }
 
+/* scenario's */
+form .inline, form.inline { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .75rem; align-items: end; }
+form .inline label { display: grid; gap: .25rem; }
+form .blok .vink { margin-top: .75rem; }
+details.blok > summary + * { margin-top: .75rem; }
+details.blok .inline + .vink { margin-bottom: .75rem; }
+.voorbeelden { margin: 0 0 1rem; }
+.stappen { margin: 0; padding-left: 1.3rem; }
+.stappen li { margin: .5rem 0; max-width: 72ch; }
+.keuzes { list-style: none; margin: 0; padding: 0; }
+.keuzes li { padding: .8rem 0; border-top: 1px solid var(--lijn); }
+.keuzekop { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.keuzekop strong { font: 600 1.25rem 'Bitter', Georgia, serif; flex: none; }
+.balk.dik { height: 14px; margin: .35rem 0; }
+.balk i.k-hyp { background: var(--hyp); } .balk i.k-len { background: var(--len); } .balk i.k-vast { background: var(--vast); }
+.balk i.k-dag { background: var(--dag); } .balk i.k-over { background: var(--over); }
+small.rood { color: var(--rood); }
+
 /* grafieken */
 .grafiek { display: block; width: 100%; height: auto; max-height: 320px; }
 .grafiek text { font-size: 11px; fill: var(--stil); text-anchor: middle; }

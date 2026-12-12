@@ -42,6 +42,16 @@
   };
   const COLLECTIES = Object.keys(VORMEN);
 
+  // Getal of leeg (leeg = de app stelt zelf een waarde voor).
+  const optie = (def, min = 0, max = 1e10) => v => v === undefined ? def : (v === '' || v === null || !Number.isFinite(Number(v)) ? '' : Math.min(max, Math.max(min, Number(v))));
+  const SCENARIO = {
+    bedrag: optie(''), eenmalig: n(0), jaren: n(10, 1, 40), buffer: optie(''), eerstBuffer: b(true),
+    spaarrente: optie('', 0, 30), rendLaag: n(1, -10, 30), rendVerwacht: n(5, -10, 30), rendHoog: n(8, -10, 30), renteNa: optie('', 0, 30),
+    pensioenNu: n(38.16, 0, 60), pensioenLater: n(20, 0, 60),
+    box3: b(true), vrij: n(60280), fSpaar: n(1.28, 0, 20), fBeleg: n(6.38, 0, 20), b3tarief: n(36, 0, 60),
+    mixHyp: n(0, 0, 100), mixLen: n(0, 0, 100), mixSpaar: n(0, 0, 100), mixBeleg: n(0, 0, 100), mixPensioen: n(0, 0, 100)
+  };
+
   function instellingen(x) {
     x = x && typeof x === 'object' ? x : {};
     const budgetten = {};
@@ -61,6 +71,7 @@
       forfait: n(0.35, 0, 10)(x.forfait),
       tarief: n(0, 0, 60)(x.tarief),
       budgetten,
+      scenario: schoon(SCENARIO, x.scenario && typeof x.scenario === 'object' ? x.scenario : {}),
       notitie: typeof x.notitie === 'string' ? x.notitie.slice(0, 20000) : ''
     };
   }

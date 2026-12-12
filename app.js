@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  const C = window.Calc, S = window.Store;
+  const C = window.Calc, S = window.Store, Sc = window.Scenario;
   let data = S.laad();
 
   /* ---------- hulpjes ---------- */
@@ -361,6 +361,7 @@
           <p class="heldbedrag ${t.over < 0 ? 'rood' : ''}">${eur0(Math.abs(t.over))}</p>
           <p class="stil">van ${eur0(t.inkomen)} netto inkomen${t.teruggaaf > 1 ? `. Met hypotheekrenteaftrek komt daar ongeveer ${eur0(t.teruggaaf)} per maand bij (niet meegeteld)` : ''}.</p>
           ${stroom}${legenda}
+          <div class="knoppen links"><a class="knop stille" href="#scenarios">Wat kan ik het beste met dit geld doen?</a></div>
         </section>
         <div class="raster">
           <section class="blok"><h2>Komende 30 dagen</h2>${komt.length ? `<ul class="regels">${komt.slice(0, 10).map(k => `<li class="${k.laat ? 'laat' : ''}"><span><b>${esc(k.tekst)}</b><small>${esc(dagTekst(k.iso))}${k.laat ? ', te laat' : ''}</small></span><span>${esc(k.rechts)}</span></li>`).join('')}</ul>` : '<p class="stil">Niets gepland. Vaste lasten met een afschrijfdag en taken met een datum verschijnen hier.</p>'}</section>
@@ -493,12 +494,136 @@
         <section class="blok"><h2>Alles wissen</h2><p class="stil">Verwijdert alle gegevens van dit apparaat.</p><button class="knop rood-knop" data-act="wis">Alles wissen</button></section>`;
     },
 
+    scenarios() {
+      const tabs = [['keuzes', 'Wat doe ik met mijn geld?'], ['als', 'Wat als er iets verandert?']];
+      const nav = `<div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${ui.sc === k}" data-act="sctab" data-tab="${k}">${l}</button>`).join('')}</div>`;
+      const begin = kop("Scenario's") + nav;
+      if (!data.inkomens.length) return begin + leeg('Vul eerst je inkomen in. Daarna kan de app keuzes voor je doorrekenen.', nieuwKnop('inkomens', 'Salaris invullen'));
+      if (ui.sc === 'als') {
+        const w = ui.als;
+        return `${begin}<div class="knoppen links voorbeelden">${[['stop1', `${naam(1)} stopt met werken`], ['stop0', `${naam(0)} stopt met werken`], ['minder', `${naam(0)} werkt minder`], ['rente', 'Hypotheekrente 5%'], ['opslag', 'Allebei 4% opslag'], ['niets', 'Leegmaken']].map(([k, l]) => `<button class="knop stille" data-act="preset" data-p="${k}">${esc(l)}</button>`).join('')}</div>
+          <form class="blok inline" data-live="als">
+            ${invoer('pct0', `Netto inkomen ${esc(naam(0))} (+ of − %)`, w.pct0)}
+            ${invoer('pct1', `Netto inkomen ${esc(naam(1))} (+ of − %)`, w.pct1)}
+            ${invoer('extraInk', 'Extra inkomen per maand', w.extraInk)}
+            ${invoer('extraKost', 'Extra kosten per maand', w.extraKost)}
+            ${data.hypotheek.length ? invoer('rente', 'Hypotheekrente (%)', w.rente, 'placeholder="huidige"') : ''}
+          </form><div id="uitkomst">${uitkomstAls()}</div>`;
+      }
+      const sc = data.instellingen.scenario, { auto } = aannames();
+      const veld = (k, l) => invoer(k, l, sc[k], auto[k] !== undefined ? `placeholder="${esc(getalTekst(auto[k]))}"` : '');
+      return `${begin}<form data-live="keuzes">
+          <div class="blok"><div class="inline">${veld('bedrag', 'Bedrag per maand')}${veld('eenmalig', 'Eenmalig bedrag (bonus, vakantiegeld)')}${veld('jaren', 'Periode in jaren')}${veld('buffer', 'Gewenste buffer')}</div>
+            <label class="vink"><input type="checkbox" name="eerstBuffer" ${sc.eerstBuffer ? 'checked' : ''}> <span>Eerst de buffer aanvullen</span></label>
+            <p class="stil">Grijze cijfers stelt de app voor: wat nu gemiddeld overblijft, en als buffer 3 maanden uitgaven. Dat laatste is een vuistregel; het Nibud heeft een bufferberekenaar voor een bedrag op maat.</p></div>
+          <details class="blok"><summary>Eigen verdeling meerekenen</summary><p class="stil">Verdeel 100% over de mogelijkheden. Aflossen gaat eerst naar de hoogste rente.</p>
+            <div class="inline">${veld('mixHyp', 'Hypotheek (%)')}${veld('mixLen', 'Leningen (%)')}${veld('mixSpaar', 'Sparen (%)')}${veld('mixBeleg', 'Beleggen (%)')}${veld('mixPensioen', 'Pensioen (%)')}</div></details>
+          <details class="blok"><summary>Aannames aanpassen</summary>
+            <div class="inline">${veld('spaarrente', 'Spaarrente (%)')}${veld('rendLaag', 'Rendement tegenvallend (%)')}${veld('rendVerwacht', 'Rendement verwacht (%)')}${veld('rendHoog', 'Rendement meevallend (%)')}${veld('renteNa', 'Hypotheekrente na rentevaste periode (%)')}${veld('pensioenNu', 'Belastingtarief nu, voor pensioen (%)')}${veld('pensioenLater', 'Belastingtarief bij uitkering (%)')}</div>
+            <label class="vink"><input type="checkbox" name="box3" ${sc.box3 ? 'checked' : ''}> <span>Vermogensbelasting (box 3) meerekenen</span></label>
+            <div class="inline">${veld('vrij', 'Heffingsvrij vermogen per persoon')}${veld('fSpaar', 'Forfait spaargeld (%)')}${veld('fBeleg', 'Forfait beleggingen (%)')}${veld('b3tarief', 'Tarief box 3 (%)')}</div>
+            <p class="stil">Rendementen zijn na kosten en niet gegarandeerd. De box 3-cijfers zijn de verwachte cijfers voor 2027 en gelden hier voor alle jaren; er komt later een nieuw stelsel. Gerekend is met fiscale partners, zonder de mogelijkheid om je werkelijke rendement op te geven. Schulden tellen niet mee in box 3. Het tarief voor hoge inkomens is 49,5%.</p></details>
+        </form><div id="uitkomst">${uitkomstKeuzes()}</div>`;
+    },
+
     meer() {
-      return `${kop('Meer')}<ul class="menu">${[['leningen', 'Leningen'], ['sparen', 'Sparen'], ['vastelasten', 'Vaste lasten'], ['instellingen', 'Instellingen en back-up']].map(([k, l]) => `<li><a href="#${k}">${l}</a></li>`).join('')}</ul>`;
+      return `${kop('Meer')}<ul class="menu">${[['scenarios', "Scenario's: wat doe ik met mijn salaris?"], ['leningen', 'Leningen'], ['sparen', 'Sparen'], ['vastelasten', 'Vaste lasten'], ['instellingen', 'Instellingen en back-up']].map(([k, l]) => `<li><a href="#${k}">${l}</a></li>`).join('')}</ul>`;
     }
   };
 
-  const ui = { tab: 'uitgaven', maand: S.nuYm() };
+  const ui = { tab: 'uitgaven', maand: S.nuYm(), sc: 'keuzes', als: { pct0: 0, pct1: 0, extraInk: 0, extraKost: 0, rente: '' } };
+
+  /* ---------- scenario's ---------- */
+  function aannames() {
+    const i = data.instellingen, sc = i.scenario, t = stand();
+    const rekeningen = som(t.sparen, x => x.s.saldo);
+    const gemRente = rekeningen > 0 ? som(t.sparen, x => x.s.saldo * x.sp.rente) / rekeningen : 1.5;
+    const uitgaven = t.hyp + t.len + t.vast + Math.max(0, t.dagelijks);
+    const auto = {
+      bedrag: Math.max(0, Math.floor(t.over / 25) * 25),
+      buffer: Math.round(uitgaven * 3 / 100) * 100,
+      spaarrente: Math.round(gemRente * 100) / 100
+    };
+    const of = k => sc[k] === '' ? auto[k] : sc[k];
+    const a = {
+      ...sc, bedrag: of('bedrag'), buffer: of('buffer'), spaarrente: of('spaarrente'),
+      m0: t.m + 1, maanden: Math.round(sc.jaren) * 12, bufferGat: Math.max(0, of('buffer') - t.spaarTotaal),
+      woz: i.woz, forfait: i.forfait, tarief: i.tarief,
+      mix: { hyp: sc.mixHyp, len: sc.mixLen, spaar: sc.mixSpaar, beleg: sc.mixBeleg, pensioen: sc.mixPensioen }
+    };
+    return { a, auto, t };
+  }
+
+  const KLEUR = { hyp: 'k-hyp', len: 'k-len', spaar: 'k-spaar', beleg: 'k-vast', pensioen: 'k-dag', mix: 'k-over' };
+
+  function adviesStappen(keuzes, a, t) {
+    const stappen = [];
+    if (a.bedrag <= 0 && a.eenmalig <= 0) return ['Er blijft nu niets over om te verdelen. Kijk eerst naar je vaste lasten en dagelijkse uitgaven, of vul hierboven zelf een bedrag in.'];
+    if (a.bufferGat > 0) {
+      const na = Math.max(0, a.bufferGat - a.eenmalig);
+      stappen.push(`<b>Vul eerst je buffer aan.</b> Je komt ${eur0(a.bufferGat)} tekort op ${eur0(a.buffer)}. ${na === 0 ? 'Je eenmalige bedrag dekt dat.' : a.bedrag > 0 ? `Met ${eur0(a.bedrag)} per maand duurt dat ongeveer ${Math.ceil(na / a.bedrag)} maanden.` : 'Met alleen je eenmalige bedrag lukt dat nog niet.'}`);
+    } else stappen.push(`<b>Je buffer is op orde</b> (${eur0(t.spaarTotaal)} gespaard, doel ${eur0(a.buffer)}).`);
+    const duur = keuzes.filter(k => k.schuld && k.schuld.rente(a.m0) * (k.schuld.aftrekbaar ? 1 - (a.tarief || C.tariefVoor(C.jaarVan(a.m0))) / 100 : 1) >= a.rendVerwacht);
+    if (duur.length) stappen.push(`<b>Los dure schulden eerst af:</b> ${duur.map(k => `${esc(k.schuld.naam)} (${pct(k.schuld.rente(a.m0))})`).join(', ')}. Die rente bespaar je zeker en is minstens zo hoog als het verwachte beleggingsrendement.`);
+    const zeker = keuzes.find(k => k.zeker && k.soort !== 'mix');
+    if (zeker) stappen.push(`<b>Zonder risico levert “${esc(zeker.naam)}” het meeste op:</b> ${eur0(zeker.uit.waarde)} na ${a.jaren} jaar.`);
+    const beleg = keuzes.find(k => k.soort === 'beleg');
+    if (a.jaren < 5) stappen.push('<b>Beleggen past slecht bij een korte periode.</b> Heb je het geld binnen 5 jaar nodig, kies dan sparen of aflossen.');
+    else if (zeker && beleg.uit.waarde > zeker.uit.waarde) stappen.push(`<b>Beleggen kan meer opleveren:</b> verwacht ${eur0(beleg.uit.waarde - zeker.uit.waarde)} extra, maar bij tegenvallend rendement kom je uit op ${eur0(beleg.laag)}. Doe dit alleen met geld dat je lang kunt missen.`);
+    else if (zeker) stappen.push('<b>Beleggen loont bij deze aannames niet:</b> het verwachte resultaat is niet hoger dan de beste zekere keuze.');
+    const pensioen = keuzes.find(k => k.soort === 'pensioen');
+    if (zeker && pensioen.uit.waarde > zeker.uit.waarde) stappen.push('<b>Extra pensioen scoort hoog door het belastingvoordeel.</b> Het geld staat wel vast tot je pensioen en je hebt er jaarruimte voor nodig.');
+    return stappen;
+  }
+
+  function uitkomstKeuzes() {
+    const { a, t } = aannames();
+    const mixTotaal = Object.values(a.mix).reduce((x, y) => x + y, 0);
+    const mixFout = mixTotaal > 0 && Math.abs(mixTotaal - 100) >= 0.01 ? `<p class="let-op">Je eigen verdeling telt op tot ${pct(mixTotaal)}. Maak er 100% van om hem mee te vergelijken.</p>` : '';
+    const keuzes = Sc.vergelijk(data, a);
+    const max = Math.max(1, ...keuzes.map(k => Math.max(k.uit.waarde, k.hoog || 0)));
+    const breed = v => Math.max(0, Math.min(100, v / max * 100));
+    const inleg = keuzes[0].uit.inleg;
+    return `${mixFout}
+      <section class="blok"><h2>Zo zou ik het aanpakken</h2><ol class="stappen">${adviesStappen(keuzes, a, t).map(s => `<li>${s}</li>`).join('')}</ol>
+        <p class="stil">Rekenregels op basis van jouw cijfers en aannames, geen persoonlijk financieel advies.</p></section>
+      <section class="blok"><h2>Wat je er na ${a.jaren} jaar aan hebt</h2>
+        <p class="stil">Je legt in totaal ${eur0(inleg)} in. Het bedrag telt spaargeld, beleggingen en pensioen (na belasting) en de extra afgeloste schuld.${a.eerstBuffer && a.bufferGat > 0 ? ' Elke keuze vult eerst de buffer aan.' : ''}</p>
+        <ul class="keuzes">${keuzes.map(k => {
+          const u = k.uit, d = k.schuld;
+          const boete = d && d.soort === 'hyp' && (u.eersteJaar[d.id] || 0) > d.orig * 0.1 + 1;
+          const info = [`${u.waarde >= u.inleg ? 'winst' : 'verlies'} ${eur0(Math.abs(u.waarde - u.inleg))}`];
+          if (u.renteBespaard > 1) info.push(`${eur0(u.renteBespaard)} rente bespaard`);
+          if (u.lasterLager > 1) info.push(`maandlast straks ${eur0(u.lasterLager)} lager`);
+          if (u.belasting > 1) info.push(`${eur0(u.belasting)} box 3`);
+          info.push(k.soort === 'pensioen' ? 'vast tot pensioen' : k.zeker ? (k.soort === 'spaar' ? 'vrij opneembaar' : 'zit vast in je huis of lening') : k.soort === 'beleg' ? 'waarde kan dalen' : 'deels onzeker');
+          return `<li><div class="keuzekop"><b>${esc(k.naam)}</b><strong>${eur0(u.waarde)}</strong></div>
+            <div class="balk dik"><i class="${KLEUR[k.soort]}" style="width:${breed(u.waarde)}%"></i></div>
+            ${k.zeker ? '' : `<small>Tussen ${eur0(k.laag)} en ${eur0(k.hoog)}, afhankelijk van het rendement</small>`}
+            <small>${esc(info.join(', '))}</small>
+            ${boete ? '<small class="rood">Meer dan 10% van dit leningdeel in het eerste jaar: kijk of je bank dan boete rekent.</small>' : ''}</li>`;
+        }).join('')}</ul></section>`;
+  }
+
+  function uitkomstAls() {
+    const t = stand(), w = ui.als;
+    const hyp = w.rente === '' ? t.hyp : Sc.maandlastBijRente(data, t.m, w.rente);
+    const ink = Math.max(0, t.ink[0] * (1 + w.pct0 / 100)) + Math.max(0, t.ink[1] * (1 + w.pct1 / 100)) + w.extraInk;
+    const nieuw = { ink, hyp, over: ink - hyp - t.len - t.vast - w.extraKost - t.spaar - t.dagelijks };
+    const rij = (l, a, b, klas = '') => `<tr class="${klas}"><th>${l}</th><td>${eur0(a)}</td><td>${eur0(b)}</td><td>${Math.abs(b - a) < 0.5 ? '' : (b > a ? '+' : '−') + ' ' + eur0(Math.abs(b - a))}</td></tr>`;
+    const tekort = -nieuw.over;
+    let conclusie;
+    if (nieuw.over >= 0) conclusie = `<p><b>Dit kun je dragen:</b> er blijft ${eur0(nieuw.over)} per maand over.</p>`;
+    else if (tekort <= t.spaar) conclusie = `<p class="let-op">Je komt ${eur0(tekort)} per maand tekort. Dat los je op door minder dan ${eur0(t.spaar)} per maand te sparen.</p>`;
+    else conclusie = `<p class="let-op">Je komt ${eur0(tekort)} per maand tekort. Stop je met sparen, dan is het tekort ${eur0(tekort - t.spaar)} en kan je spaargeld dat ongeveer ${Math.floor(t.spaarTotaal / (tekort - t.spaar))} maanden opvangen.</p>`;
+    return `<section class="blok">${conclusie}<div class="schuif"><table><thead><tr><th>Per maand</th><th>Nu</th><th>Dan</th><th>Verschil</th></tr></thead><tbody>
+      ${rij('Inkomen', t.inkomen, nieuw.ink)}${rij('Hypotheek', t.hyp, nieuw.hyp)}${rij('Leningen', t.len, t.len)}${rij('Vaste lasten', t.vast, t.vast + w.extraKost)}${rij('Sparen', t.spaar, t.spaar)}${rij('Dagelijks', t.dagelijks, t.dagelijks)}${rij('Over', t.over, nieuw.over, 'totaal')}</tbody></table></div>
+      <p class="stil">Vul een verandering in netto inkomen in. Minder werken scheelt netto meestal minder dan bruto, en toeslagen kunnen meebewegen.</p></section>`;
+  }
+
+  function invoer(naamVeld, label, waarde, extra = '') {
+    return `<label>${label}<input name="${naamVeld}" inputmode="decimal" autocomplete="off" value="${esc(getalTekst(waarde))}" ${extra}></label>`;
+  }
 
   const DAG = {
     uitgaven() {
@@ -550,12 +675,12 @@
   };
 
   /* ---------- navigatie en tekenen ---------- */
-  const NAV = [['overzicht', 'Overzicht', 'M3 11 12 4l9 7M5 10v10h14V10'], ['dagelijks', 'Dagelijks', 'M5 4h14v17l-3-2-2 2-2-2-2 2-2-2-3 2zM9 9h6M9 13h6'], ['inkomen', 'Inkomen', 'M3 7h18v12H3zM3 7l13-3v3M16 13h2'], ['hypotheek', 'Hypotheek', 'M4 21V9l8-6 8 6v12M9 21v-7h6v7'], ['leningen', 'Leningen', 'M3 6h18v12H3zM3 10h18M7 15h4'], ['sparen', 'Sparen', 'M5 8h14l-1 12H6zM8 8V5h8v3M12 11v6'], ['vastelasten', 'Vaste lasten', 'M4 5h16v15H4zM4 10h16M8 3v4M16 3v4'], ['instellingen', 'Instellingen', 'M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4'], ['meer', 'Meer', 'M5 12h.01M12 12h.01M19 12h.01']];
+  const NAV = [['overzicht', 'Overzicht', 'M3 11 12 4l9 7M5 10v10h14V10'], ['scenarios', "Scenario's", 'M4 19V5M4 19h16M7 15l4-5 3 3 5-7'], ['dagelijks', 'Dagelijks', 'M5 4h14v17l-3-2-2 2-2-2-2 2-2-2-3 2zM9 9h6M9 13h6'], ['inkomen', 'Inkomen', 'M3 7h18v12H3zM3 7l13-3v3M16 13h2'], ['hypotheek', 'Hypotheek', 'M4 21V9l8-6 8 6v12M9 21v-7h6v7'], ['leningen', 'Leningen', 'M3 6h18v12H3zM3 10h18M7 15h4'], ['sparen', 'Sparen', 'M5 8h14l-1 12H6zM8 8V5h8v3M12 11v6'], ['vastelasten', 'Vaste lasten', 'M4 5h16v15H4zM4 10h16M8 3v4M16 3v4'], ['instellingen', 'Instellingen', 'M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4'], ['meer', 'Meer', 'M5 12h.01M12 12h.01M19 12h.01']];
   const pagina = () => { const h = location.hash.slice(1); return PAGINAS[h] ? h : 'overzicht'; };
 
   function render() {
     const p = pagina();
-    const inMeer = ['leningen', 'sparen', 'vastelasten', 'instellingen'];
+    const inMeer = ['scenarios', 'leningen', 'sparen', 'vastelasten', 'instellingen'];
     $('#nav').innerHTML = `<div class="merk">Huishoudboekje</div>${NAV.map(([k, l, d]) => `<a href="#${k}" class="n-${k} ${inMeer.includes(k) ? 'inmeer' : ''} ${k === 'meer' && inMeer.includes(p) ? 'deels' : ''}" ${k === p ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg><span>${l}</span></a>`).join('')}`;
     const banners = [];
     if (S.fout()) banners.push(`<p class="let-op">${esc(S.fout())}</p>`);
@@ -637,6 +762,13 @@
         col === 'leningen' ? 'Een bedrag vóór de peildatum telt in de peilmaand. Zit het al in het openstaande bedrag, voeg het dan niet toe.' : 'Controleer bij je bank of je boetevrij mag aflossen.');
     },
     tab: el => { ui.tab = el.dataset.tab; render(); },
+    sctab: el => { ui.sc = el.dataset.tab; render(); },
+    preset: el => {
+      const leegAls = { pct0: 0, pct1: 0, extraInk: 0, extraKost: 0, rente: '' };
+      const p = { stop0: { pct0: -100 }, stop1: { pct1: -100 }, minder: { pct0: -15 }, rente: { rente: 5 }, opslag: { pct0: 4, pct1: 4 }, niets: {} }[el.dataset.p];
+      ui.als = { ...leegAls, ...p };
+      render();
+    },
     maand: el => { ui.maand = C.ym(C.mi(ui.maand) + Number(el.dataset.d)); render(); },
     snel: () => { ui.tab = 'uitgaven'; ui.maand = S.nuYm(); location.hash = 'dagelijks'; render(); setTimeout(() => $('#snelbedrag')?.focus(), 30); },
     budget: () => dialoog('Budget per maand', CATEGORIEEN.map((c, i) => ({ k: 'c' + i, label: c, type: 'geld' })),
@@ -669,6 +801,8 @@
   });
 
   document.addEventListener('submit', ev => {
+    const live = ev.target.closest('[data-live]');
+    if (live) { ev.preventDefault(); scenarioInvoer(live); return; }
     const f = ev.target.closest('[data-form]');
     if (!f) return;
     ev.preventDefault();
@@ -697,8 +831,29 @@
     }
   });
 
+  // Scenarioformulieren rekenen direct mee; alleen de uitkomst wordt opnieuw getekend.
+  function scenarioInvoer(form) {
+    const als = form.dataset.live === 'als';
+    const huidig = als ? ui.als : data.instellingen.scenario;
+    const nieuw = { ...huidig };
+    for (const el of form.elements) {
+      if (!el.name) continue;
+      if (el.type === 'checkbox') { nieuw[el.name] = el.checked; continue; }
+      const g = leesGetal(el.value);
+      if (Number.isNaN(g)) { meld('Dit is geen getal'); return; }
+      // Leeg: de app vult zelf een waarde in (of 0 als er geen voorstel is).
+      const magLeeg = ['bedrag', 'buffer', 'spaarrente', 'renteNa', 'rente'].includes(el.name);
+      nieuw[el.name] = g === '' && !magLeeg ? (als ? 0 : undefined) : g;
+    }
+    if (als) ui.als = nieuw;
+    else zetInst({ scenario: S.normaliseer({ instellingen: { scenario: nieuw } }).instellingen.scenario });
+    $('#uitkomst').innerHTML = als ? uitkomstAls() : uitkomstKeuzes();
+  }
+
   document.addEventListener('change', ev => {
     const el = ev.target;
+    const live = el.closest('[data-live]');
+    if (live) { scenarioInvoer(live); return; }
     if (el.dataset.vink) {
       const col = el.dataset.vink, o = vind(col, el.dataset.id);
       if (col === 'taken' && el.checked && o.herhaal) {

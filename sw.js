@@ -1,6 +1,6 @@
 /* Offline: eerst het netwerk (zodat updates direct doorkomen), anders de bewaarde kopie. */
-const CACHE = 'huishoudboekje-1';
-const BESTANDEN = ['./', 'index.html', 'app.css', 'calc.js', 'store.js', 'app.js', 'manifest.webmanifest',
+const CACHE = 'huishoudboekje-2';
+const BESTANDEN = ['./', 'index.html', 'app.css', 'calc.js', 'store.js', 'scenario.js', 'app.js', 'manifest.webmanifest',
   'bitter.woff', 'sourcesans.woff', 'icon-192.png', 'icon-512.png', 'icon-maskable.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
